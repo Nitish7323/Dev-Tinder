@@ -3,7 +3,8 @@ const app = express();
 
 
 
-app.get("/Data", (req, res) => {
+app.get("/Data/:id/:name/:password", (req, res) => {
+    console.log(req.params);
     res.send("{name: \"John Doe\", age: 30, city: \"New York\"}");
 });
 
