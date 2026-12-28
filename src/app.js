@@ -2,18 +2,18 @@ const express = require('express');
 const app = express();
 
 
+app.post("/Data", (req, res,next) => {
+    // res.send("Data received successfully!");
+    next();
+}),
 
-app.get("/Data/:id/:name/:password", (req, res) => {
-    console.log(req.params);
-    res.send("{name: \"John Doe\", age: 30, city: \"New York\"}");
-});
+app.post("/Data", (req, res,next) => {
+    res.send("Data received successfully 2!");
+    next();
+}),
 
 app.post("/Data", (req, res) => {
-    res.send("Data received successfully!");
-});
-
-app.delete("/Data", (req, res) => {
-    res.send("Data deleted successfully!");
+    res.send("Data received successfully 3!");
 });
 
 
