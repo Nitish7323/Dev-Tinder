@@ -4,17 +4,12 @@ const connectDB= require('./config/Databse')
 const User = require('./models/user')
 
 
+app.use(express.json());
+
 
 
 app.post('/signup',async (req,res)=>{
-    const user = new User ({
-        firstname: "Nitish",
-        Lastname: "Kumar",
-        emailId: "nitishkumar7323880@gmail.com",
-        password: "123456",
-        age: 22,
-        gender: "Male"
-    })
+    const user = new User (req.body);
 
    try{
      await user.save();
