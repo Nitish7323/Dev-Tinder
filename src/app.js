@@ -19,6 +19,15 @@ app.post('/signup',async (req,res)=>{
    }
 });
 
+app.get('/user',async(req,res)=>{
+
+    try{
+        const users = await User.find({});
+        res.send(users);
+    }catch(err){
+        res.status(400).send("Error fetching users")
+    }
+})
 
 
 
