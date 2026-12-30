@@ -27,8 +27,28 @@ app.get('/user',async(req,res)=>{
     }catch(err){
         res.status(400).send("Error fetching users")
     }
-})
+});
 
+app.delete('/user/:id',async(req,res)=>{
+    const userId = req.body.userId;
+    try{
+        const user = await User.findByIdAndDelete(userId );
+        res.send("User deleted successfully");
+    }catch(err){
+        res.status(400).send("Error deleting user");
+    }
+});
+
+app.patch('/user/update', async (req,res)=>{
+    const userId = req.body.userId;
+    const updateData = req.body;
+    try{
+        const user = await User.findByIdAndUpdate(userId, updateData);
+        res.send("User updated successfully");
+    }catch(err){
+        res.status(400).send("Error updating user");
+    }
+});
 
 
 
