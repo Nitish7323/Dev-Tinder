@@ -39,6 +39,7 @@
                 throw new Error("Age cannot be negative");
             }
         }
+        
     },
     gender :{
         type: String,
