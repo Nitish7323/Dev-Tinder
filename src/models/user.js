@@ -1,4 +1,5 @@
  const mongoose = require('mongoose');
+ const validator = require('validator');
  const useSchema = new mongoose.Schema({
 
     firstname: {
@@ -19,6 +20,11 @@
         required : true,
         unique : true,
         trim : true,
+        validate(value){
+            if(!validator.isEmail(value)){
+                throw new Error("Please enter a valid email");
+            }
+        }
     },
     password:{
         type: String,
@@ -28,6 +34,11 @@
     age : {
         type: Number,
         required : true,
+        validate(value){
+            if(value < 0){
+                throw new Error("Age cannot be negative");
+            }
+        }
     },
     gender :{
         type: String,
