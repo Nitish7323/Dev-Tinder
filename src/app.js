@@ -7,8 +7,14 @@ const User = require('./models/user');
 const { validateSignupData } = require('./utils/validation');
 const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
+const cookieParser = require('cookie-parser');
+const jwt = require('jsonwebtoken');
+
 
 app.use(express.json());
+app.use(cookieParser());
+
+
 
 
 app.post('/signup', async (req, res) => {
@@ -37,23 +43,44 @@ app.post('/login',async(req,res) =>{
 
     try { 
         const {emailId , password} = req.body;
+        
         const user = await User.findOne({emailId:emailId});
         if(!user){
             throw new Error ("Email id is not found");
         }
        const isPasswordValid = await bcrypt.compare(password,user.password);
+
        if(isPasswordValid){
+        const token = await jwt.sign({userId: user._id},"hello123");
+
+        res.cookie("token",token);
         res.send("Sucessfully login");
        }else{
         throw new Error ("Password is incorrect");
        }
          
-        
-
+    
     } catch (err) {
         res.status(400).send("ERROR :"+ err.message);
     }
 
+})
+
+app.get('/profile',async(req,res) =>{
+  try{  const cookies = req.cookies;
+    const{ token } = cookies;
+
+    const decoded = await jwt.verify(token,"hello123");
+
+    const user = await User.findById(decoded.userId);
+    if(!user){
+        return res.status(404).send("User not found");
+    }
+    
+  } catch(err){
+    res.status(400).send("Error fetching profile: " + err.message);
+  }
+    res.send(user);
 })
 
 
