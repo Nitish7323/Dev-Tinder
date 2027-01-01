@@ -9,7 +9,7 @@ const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
-
+const {userAuth} = require ('./middlewares/auth');
 
 app.use(express.json());
 app.use(cookieParser());
@@ -48,10 +48,10 @@ app.post('/login',async(req,res) =>{
         if(!user){
             throw new Error ("Email id is not found");
         }
-       const isPasswordValid = await bcrypt.compare(password,user.password);
+       const isPasswordValid = await user.validatePassword(password);
 
        if(isPasswordValid){
-        const token = await jwt.sign({userId: user._id},"hello123");
+        const token = await user.getjwt();
 
         res.cookie("token",token);
         res.send("Sucessfully login");
@@ -66,21 +66,15 @@ app.post('/login',async(req,res) =>{
 
 })
 
-app.get('/profile',async(req,res) =>{
-  try{  const cookies = req.cookies;
-    const{ token } = cookies;
+app.get('/profile',userAuth,async(req,res) =>{
+  try{  
 
-    const decoded = await jwt.verify(token,"hello123");
+    const user = req.user;
+    res.send(user);
 
-    const user = await User.findById(decoded.userId);
-    if(!user){
-        return res.status(404).send("User not found");
-    }
-    
   } catch(err){
     res.status(400).send("Error fetching profile: " + err.message);
   }
-    res.send(user);
 })
 
 
