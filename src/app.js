@@ -4,89 +4,31 @@ const app = express();
 
 const connectDB = require('./config/Databse');
 const User = require('./models/user');
-const { validateSignupData } = require('./utils/validation');
-const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const {userAuth} = require ('./middlewares/auth');
+const { validateEditProfileData } = require('./utils/validation');
+
 
 app.use(express.json());
 app.use(cookieParser());
 
+const authRoutes = require('./routes/auth');
+const profileRoutes = require('./routes/profile');
+const requestRoutes = require('./routes/request');
+
+
+app.use('/', authRoutes);
+app.use('/', profileRoutes);
+app.use('/', requestRoutes);
 
 
 
-app.post('/signup', async (req, res) => {
-    try {
-        validateSignupData(req);
-
-        const { password,...otherDetails } = req.body;
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = new User({
-            ...otherDetails,
-            password: hashedPassword
-        });
-
-        await user.save();
-
-        res.status(201).send("User created successfully");
-
-    } catch (err) {
-        res.status(400).send("Error creating user: " + err.message);
-    }
-});
-
-app.post('/login',async(req,res) =>{
-
-    try { 
-        const {emailId , password} = req.body;
-        
-        const user = await User.findOne({emailId:emailId});
-        if(!user){
-            throw new Error ("Email id is not found");
-        }
-       const isPasswordValid = await user.validatePassword(password);
-
-       if(isPasswordValid){
-        const token = await user.getjwt();
-
-        res.cookie("token",token);
-        res.send("Sucessfully login");
-       }else{
-        throw new Error ("Password is incorrect");
-       }
-         
-    
-    } catch (err) {
-        res.status(400).send("ERROR :"+ err.message);
-    }
-
-})
-
-app.get('/profile',userAuth,async(req,res) =>{
-  try{  
-
-    const user = req.user;
-    res.send(user);
-
-  } catch(err){
-    res.status(400).send("Error fetching profile: " + err.message);
-  }
-})
 
 
-app.get('/user', async (req, res) => {
-    try {
-        const users = await User.find({});
-        res.send(users);
 
-    } catch (err) {
-        res.status(400).send("Error fetching users: " + err.message);
-    }
-});
+
 
 
 app.delete('/user/:id', async (req, res) => {
@@ -111,52 +53,19 @@ app.delete('/user/:id', async (req, res) => {
 });
 
 
-app.patch('/user/:userid', async (req, res) => {
+app.patch('/profile/edit',userAuth,async (req, res) => {
     try {
-        const userId = req.params.userid.trim();
-        const updateData = req.body;
 
-        if (!mongoose.isValidObjectId(userId)) {
-            return res.status(400).send("Invalid User ID");
+        if (!validateEditProfileData(req)) {
+            throw new Error("Invalid profile updates");
         }
 
-        const AllowedUpdates = [
-            'firstname',
-            'lastname',
-            'password',
-            'age',
-            'gender',
-            'about',
-            'skills'
-        ];
+        const loggedInUser = req.user;
+        Object.keys(req.body).forEach((key) => {(loggedInUser[key] = req.body[key])});
 
-        const isupdateAllowed = Object.keys(updateData)
-            .every(update => AllowedUpdates.includes(update));
+        await loggedInUser.save();
 
-        if (!isupdateAllowed) {
-            return res.status(400).send("Invalid updates");
-        }
-
-        if (updateData.skills && updateData.skills.length > 10) {
-            return res.status(400).send("Skills cannot be more than 10");
-        }
-
-        // Hash password if it is being updated
-        if (updateData.password) {
-            updateData.password = await bcrypt.hash(updateData.password, 10);
-        }
-
-        const user = await User.findByIdAndUpdate(
-            userId,
-            updateData,
-            { new: true, runValidators: true }
-        );
-
-        if (!user) {
-            return res.status(404).send("User not found");
-        }
-
-        res.send("User updated successfully");
+        res.send("Profile updated successfully");
 
     } catch (err) {
         res.status(400).send("Error updating user: " + err.message);
